@@ -1,0 +1,18 @@
+const port = Number(process.env.PORT ?? 3001);
+const requestTimeoutMs = Number(process.env.RTC_REQUEST_TIMEOUT_MS ?? 15000);
+
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error('PORT precisa ser um número entre 1 e 65535.');
+}
+
+if (!Number.isInteger(requestTimeoutMs) || requestTimeoutMs < 1) {
+  throw new Error('RTC_REQUEST_TIMEOUT_MS precisa ser um inteiro positivo.');
+}
+
+export const config = {
+  port,
+  rtcApiUrl: (process.env.RTC_API_URL ?? 'http://localhost:8081/api/calculadora').replace(/\/+$/, ''),
+  frontendOrigin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000',
+  requestTimeoutMs
+};
+
