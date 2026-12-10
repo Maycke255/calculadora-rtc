@@ -2,14 +2,18 @@ import { randomUUID } from 'node:crypto';
 import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
+import { montarResumoNota, prepararItens } from './nota.js';
+import { createTabelasRouter } from './routes/tabelas.js';
+import { callRtc, WARNING_HEADER, type RtcClientOptions } from './rtcClient.js';
 import { calculoSchema } from './schemas/calculo.js';
 import type { CalculoInput } from './schemas/calculo.js';
-import type { RtcRequest } from './types/rtc.js';
+import type { RtcItemInput, RtcRequest } from './types/rtc.js';
 
 interface AppOptions {
   rtcApiUrl: string;
   frontendOrigin: string;
   requestTimeoutMs?: number;
+  tabelasCacheTtlMs?: number;
   fetchImplementation?: typeof fetch;
 }
 
@@ -17,16 +21,20 @@ export function createApp({
   rtcApiUrl,
   frontendOrigin,
   requestTimeoutMs = 15000,
+  tabelasCacheTtlMs = 60 * 60 * 1000,
   fetchImplementation = fetch
 }: AppOptions) {
   const app = express();
+  const client: RtcClientOptions = { rtcApiUrl, requestTimeoutMs, fetchImplementation };
 
-  app.use(cors({ origin: frontendOrigin }));
+  app.use(cors({ origin: frontendOrigin, exposedHeaders: [WARNING_HEADER] }));
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/health', (_request, response) => {
     response.json({ status: 'ok' });
   });
+
+  app.use('/tabelas', createTabelasRouter(client, tabelasCacheTtlMs));
 
   app.post('/calculo', async (request, response, next) => {
     const parsed = calculoSchema.safeParse(request.body);
@@ -36,47 +44,34 @@ export function createApp({
       return;
     }
 
-    const payload = buildRtcRequest(parsed.data);
-    const endpoint = `${rtcApiUrl}/observabilidade/regime-geral`;
+    const { rtcItens, valores } = prepararItens(parsed.data.itens);
+    const result = await callRtc(client, '/observabilidade/regime-geral', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(buildRtcRequest(parsed.data, rtcItens))
+    });
 
-    let rtcResponse: Response;
-    try {
-      rtcResponse = await fetchImplementation(endpoint, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(requestTimeoutMs)
-      });
-    } catch (error) {
-      const timedOut = error instanceof Error && error.name === 'TimeoutError';
-      console.error(`Falha ao chamar API RTC${timedOut ? ' (timeout)' : ''}:`, error);
-      response.status(timedOut ? 504 : 502).json({
-        error: timedOut ? 'A API RTC excedeu o tempo limite.' : 'Não foi possível conectar à API RTC.'
-      });
+    if (!result.ok) {
+      response.status(result.status).json({ error: result.error });
       return;
     }
 
-    let responseBody: unknown;
-    try {
-      responseBody = await rtcResponse.json();
-    } catch (error) {
-      console.error('A API RTC retornou uma resposta que não é JSON válido:', error);
-      response.status(502).json({ error: 'A API RTC retornou uma resposta inválida.' });
-      return;
+    if (result.warning) {
+      response.setHeader(WARNING_HEADER, result.warning);
     }
 
-    const warning = rtcResponse.headers.get('x-warning-dados-simulados');
-    if (warning) {
-      response.setHeader('x-warning-dados-simulados', warning);
-    }
+    // Resposta da Receita intacta, mais o resumo da nota (valores comerciais e totais).
+    const body = result.status === 200 && result.body && typeof result.body === 'object'
+      ? { ...result.body, resumoNota: montarResumoNota(valores, result.body) }
+      : result.body;
 
-    response.status(rtcResponse.status).json(responseBody);
+    response.status(result.status).json(body);
   });
 
   const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
     if (error instanceof ZodError) {
       response.status(400).json({
-        error: 'Dados da operação inválidos.',
+        error: 'Dados da requisição inválidos.',
         details: error.issues.map((issue) => ({
           path: issue.path.join('.'),
           message: issue.message
@@ -98,17 +93,14 @@ export function createApp({
   return app;
 }
 
-function buildRtcRequest(operation: CalculoInput): RtcRequest {
+function buildRtcRequest(operation: CalculoInput, itens: RtcItemInput[]): RtcRequest {
   return {
     id: randomUUID().replaceAll('-', ''),
     versao: '1.0.0',
     uf: operation.uf,
     municipio: operation.municipio,
     dhFatoGerador: operation.dhFatoGerador,
-    itens: operation.itens.map((item, index) => ({
-      ...item,
-      numero: item.numero ?? index + 1
-    }))
+    itens
   };
 }
 

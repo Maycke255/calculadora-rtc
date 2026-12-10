@@ -63,7 +63,9 @@ test('valida, completa e encaminha a operação e repassa resposta e aviso', asy
 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('x-warning-dados-simulados'), 'ALIQ_NOMINAL');
-  assert.deepEqual(await response.json(), upstreamResponse);
+  const { resumoNota, ...respostaReceita } = await response.json() as Record<string, unknown>;
+  assert.deepEqual(respostaReceita, upstreamResponse);
+  assert.ok(resumoNota, 'a resposta deve trazer o resumo da nota');
   assert.equal(receivedPayload?.uf, 'RS');
   assert.match(String(receivedPayload?.id), /^[0-9a-f]{32}$/);
   assert.equal(receivedPayload?.versao, '1.0.0');

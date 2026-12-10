@@ -1,0 +1,174 @@
+{
+  "info": {
+    "name": "Calculadora RTC - Backend",
+    "description": "Rotas do backend (porta 3001), que encaminha para a API RTC da Receita (porta 8081).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001"
+    },
+    {
+      "key": "data",
+      "value": "2026-12-09"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Tabelas",
+      "item": [
+        {
+          "name": "UFs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tabelas/ufs"
+          }
+        },
+        {
+          "name": "Municípios por UF",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tabelas/municipios?siglaUf=RS"
+          }
+        },
+        {
+          "name": "CST com cClassTrib",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tabelas/cst?data={{data}}"
+          }
+        },
+        {
+          "name": "cClassTrib por CST",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tabelas/cclasstrib?data={{data}}&cst=200"
+          }
+        },
+        {
+          "name": "cClassTrib por código",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tabelas/cclasstrib/200003?data={{data}}"
+          }
+        },
+        {
+          "name": "NCM",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tabelas/ncm?ncm=10063021&data={{data}}"
+          }
+        },
+        {
+          "name": "NBS",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tabelas/nbs?nbs=122011200&data={{data}}"
+          }
+        },
+        {
+          "name": "Alíquota União (CBS)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tabelas/aliquotas/uniao?data={{data}}"
+          }
+        },
+        {
+          "name": "Alíquota UF (IBS estadual)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tabelas/aliquotas/uf?codigoUf=43&data={{data}}"
+          }
+        },
+        {
+          "name": "Alíquota município (IBS municipal)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tabelas/aliquotas/municipio?codigoMunicipio=4314902&data={{data}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cálculo",
+      "item": [
+        {
+          "name": "Nota com vários itens (quantidade × valor unitário)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/calculo",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2026-12-09T10:00:00-03:00\",\n  \"itens\": [\n    {\n      \"descricao\": \"Notebook\",\n      \"ncm\": \"84713012\",\n      \"cst\": \"000\",\n      \"cClassTrib\": \"000001\",\n      \"quantidade\": 3,\n      \"unidade\": \"UN\",\n      \"valorUnitario\": 1250,\n      \"frete\": 50,\n      \"desconto\": 100\n    },\n    {\n      \"descricao\": \"Arroz 1kg\",\n      \"ncm\": \"10063021\",\n      \"cst\": \"200\",\n      \"cClassTrib\": \"200003\",\n      \"quantidade\": 20,\n      \"unidade\": \"KG\",\n      \"valorUnitario\": 5.49\n    },\n    {\n      \"descricao\": \"Mensalidade pré-escola\",\n      \"nbs\": \"122011200\",\n      \"cst\": \"200\",\n      \"cClassTrib\": \"200028\",\n      \"quantidade\": 1,\n      \"unidade\": \"UN\",\n      \"valorUnitario\": 1200\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Cálculo 2026 (alíquotas de referência)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/calculo",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2026-12-09T10:00:00-03:00\",\n  \"itens\": [\n    { \"ncm\": \"10063021\", \"cst\": \"200\", \"cClassTrib\": \"200003\", \"baseCalculo\": 100, \"quantidade\": 20, \"unidade\": \"KG\" },\n    { \"nbs\": \"122011200\", \"cst\": \"200\", \"cClassTrib\": \"200028\", \"baseCalculo\": 1200 }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Cálculo 2027 (alíquotas simuladas)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/calculo",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2027-03-10T10:00:00-03:00\",\n  \"itens\": [\n    { \"ncm\": \"10063021\", \"cst\": \"200\", \"cClassTrib\": \"200003\", \"baseCalculo\": 100, \"quantidade\": 20, \"unidade\": \"KG\",\n      \"aliquotasNominais\": { \"cbs\": 8.8, \"ibsEstadual\": 0.05, \"ibsMunicipal\": 0.05 } },\n    { \"nbs\": \"122011200\", \"cst\": \"200\", \"cClassTrib\": \"200028\", \"baseCalculo\": 1200,\n      \"aliquotasNominais\": { \"cbs\": 8.8, \"ibsEstadual\": 0.05, \"ibsMunicipal\": 0.05 } }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Erro de validação (alíquota em 2026)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/calculo",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2026-12-09T10:00:00-03:00\",\n  \"itens\": [\n    { \"ncm\": \"10063021\", \"cst\": \"200\", \"cClassTrib\": \"200003\", \"baseCalculo\": 100,\n      \"aliquotasNominais\": { \"cbs\": 8.8 } }\n  ]\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
