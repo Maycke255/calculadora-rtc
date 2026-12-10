@@ -19,44 +19,58 @@ npm run dev
 O servidor fica em `http://localhost:3001`. A URL da API RTC e a origem
 permitida do frontend podem ser configuradas no `.env`.
 
-## Endpoint
+## Cálculo: `POST /calculo`
 
-`POST /calculo` recebe `{ uf, municipio, dhFatoGerador, itens }`. O backend
-gera o identificador da operação, valida os dados e encaminha a solicitação
-para `POST /observabilidade/regime-geral`. A resposta da Receita, incluindo
-`objetos` e `total`, é devolvida sem recalcular valores; o header
-`x-warning-dados-simulados`, quando presente, também é repassado.
+Recebe `{ tipoDocumento, uf, municipio, dhFatoGerador, itens }`, em que
+`tipoDocumento` é `NFE` (produtos, modelo 55) ou `NFSE` (serviços, modelo
+91). A data vale para as regras da transição e, a partir de 2027, cada item
+precisa de `aliquotasNominais` (proibidas antes).
 
-Cada item precisa informar `cst` e `cClassTrib`. A partir de 2027,
-`aliquotasNominais` é obrigatório; para datas anteriores, não deve ser
-informado. Campos adicionais aceitos pela API da Receita são preservados.
+| Item de produto (`NFE`) | Item de serviço (`NFSE`) |
+|---|---|
+| `ncm` (8 dígitos), `quantidade`, `unidade`, `valorUnitario` | `nbs` (9 dígitos), `valorServico` |
+| `desconto`, `frete`, `seguro`, `outrasDespesas` | `desconto` (incondicional) |
+| `ipi` e `icmsSt` (valores) | — |
+| `icms`, `pis`, `cofins`: `{ aliquota }` ou `{ valor }` | `iss`, `pis`, `cofins`: `{ aliquota }` ou `{ valor }` |
 
-### Valores do item e resumo da nota
+Os dois aceitam `cst`, `cClassTrib`, `descricao` e `numero`. Um item com
+campos do outro tipo é recusado com mensagem indicando a aba certa. `baseCalculo`
+e `gComponentesBC` nunca são aceitos: a base é sempre calculada. PIS e Cofins
+são recusados a partir de 2027; ICMS, ICMS-ST e ISS, a partir de 2033.
 
-Em vez de `baseCalculo`, o item pode trazer os valores comerciais, como numa
-nota fiscal: `quantidade`, `valorUnitario` e, opcionalmente, `desconto`,
-`frete`, `seguro`, `outrasDespesas` e `descricao`. O backend calcula, com
-`decimal.js`:
+### Como o backend calcula
 
-- valor dos produtos = `quantidade × valorUnitario`, arredondado em 2 casas;
-- base de cálculo = produtos + frete + seguro + outras despesas − desconto.
+Contas em `decimal.js`, arredondadas em 2 casas:
 
-Só a base de cálculo vai para a Receita. A resposta traz, além de `objetos` e
-`total` da Receita, o bloco `resumoNota`:
+- produto: valor = quantidade × valor unitário; ICMS por alíquota sobre
+  produto + frete + seguro + outras − desconto; PIS/Cofins por alíquota sobre a
+  mesma base sem o ICMS (Lei 14.592/2023);
+- serviço: ISS, PIS e Cofins por alíquota sobre serviço − desconto.
 
-- `itens`: valores comerciais, base, estado e tributos (CBS, IBS UF, IBS
-  municipal, IBS, IS) de cada item;
-- `totais`: soma dos produtos, desconto, frete, seguro, outras despesas,
-  `valorNota` (produtos − desconto + frete + seguro + outras), base de
-  cálculo, tributos, `totalTributos` e `valorNotaComTributos`;
+A **base de CBS/IBS** é da Receita, que aplica as exclusões da lei para o ano:
+
+- NF-e: os componentes vão em `gComponentesBC` com `tpDoc` 55;
+- NFS-e: a base vem antes de `POST /base-calculo/base-calculo-unificada-nfse`
+  (não optante, operação comum) e vai como `baseCalculo` com `tpDoc` 91.
+
+O `tpDoc` faz a Receita recusar classificação que não pertence ao documento
+(`REG-029`).
+
+### Resposta
+
+A resposta da Receita (`objetos`, `total`) vem intacta, mais `resumoNota`:
+
+- `itens`: valores do item, tributos atuais, base, estado, erros da Receita e
+  CBS, IBS UF, IBS municipal, IBS e IS;
+- `totais` da NF-e: `valorNota` = produtos − desconto + ICMS-ST + frete +
+  seguro + outras + IPI; ICMS, PIS e Cofins aparecem à parte (estão no preço);
+- `totais` da NFS-e: `valorNota` = serviços − desconto; ISS, PIS e Cofins à
+  parte;
+- CBS, IBS e IS **não** somam ao valor da nota; os totais deles vêm do `total`
+  da Receita, que soma só os itens calculados;
 - `itensCalculados` e `itensComErro`.
 
-Os tributos não são recalculados: por item vêm de `objetos` e os totais vêm de
-`total` da Receita, que soma só os itens calculados.
-
-Limitação: a base não desconta ICMS, PIS, Cofins e ISS, como a lei prevê na
-transição (2026–2032). Para isso, a Receita aceita o grupo `gComponentesBC`
-com `tpDoc` 55/65 (NF-e/NFC-e), ainda não usado pelo backend.
+O header `x-warning-dados-simulados` é repassado.
 
 ## Tabelas
 

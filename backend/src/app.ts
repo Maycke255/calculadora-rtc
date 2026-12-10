@@ -1,13 +1,9 @@
-import { randomUUID } from 'node:crypto';
 import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
-import { montarResumoNota, prepararItens } from './nota.js';
+import { createCalculoHandler } from './routes/calculo.js';
 import { createTabelasRouter } from './routes/tabelas.js';
-import { callRtc, WARNING_HEADER, type RtcClientOptions } from './rtcClient.js';
-import { calculoSchema } from './schemas/calculo.js';
-import type { CalculoInput } from './schemas/calculo.js';
-import type { RtcItemInput, RtcRequest } from './types/rtc.js';
+import { WARNING_HEADER, type RtcClientOptions } from './rtcClient.js';
 
 interface AppOptions {
   rtcApiUrl: string;
@@ -36,37 +32,7 @@ export function createApp({
 
   app.use('/tabelas', createTabelasRouter(client, tabelasCacheTtlMs));
 
-  app.post('/calculo', async (request, response, next) => {
-    const parsed = calculoSchema.safeParse(request.body);
-
-    if (!parsed.success) {
-      next(parsed.error);
-      return;
-    }
-
-    const { rtcItens, valores } = prepararItens(parsed.data.itens);
-    const result = await callRtc(client, '/observabilidade/regime-geral', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(buildRtcRequest(parsed.data, rtcItens))
-    });
-
-    if (!result.ok) {
-      response.status(result.status).json({ error: result.error });
-      return;
-    }
-
-    if (result.warning) {
-      response.setHeader(WARNING_HEADER, result.warning);
-    }
-
-    // Resposta da Receita intacta, mais o resumo da nota (valores comerciais e totais).
-    const body = result.status === 200 && result.body && typeof result.body === 'object'
-      ? { ...result.body, resumoNota: montarResumoNota(valores, result.body) }
-      : result.body;
-
-    response.status(result.status).json(body);
-  });
+  app.post('/calculo', createCalculoHandler(client));
 
   const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
     if (error instanceof ZodError) {
@@ -92,15 +58,3 @@ export function createApp({
 
   return app;
 }
-
-function buildRtcRequest(operation: CalculoInput, itens: RtcItemInput[]): RtcRequest {
-  return {
-    id: randomUUID().replaceAll('-', ''),
-    versao: '1.0.0',
-    uf: operation.uf,
-    municipio: operation.municipio,
-    dhFatoGerador: operation.dhFatoGerador,
-    itens
-  };
-}
-

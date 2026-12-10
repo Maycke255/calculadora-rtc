@@ -11,7 +11,7 @@
     },
     {
       "key": "data",
-      "value": "2026-12-09"
+      "value": "2026-12-10"
     }
   ],
   "item": [
@@ -40,10 +40,17 @@
           }
         },
         {
-          "name": "CST com cClassTrib",
+          "name": "CST com cClassTrib (NF-e)",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/tabelas/cst?data={{data}}"
+            "url": "{{baseUrl}}/tabelas/cst?data={{data}}&siglaDfe=NFE"
+          }
+        },
+        {
+          "name": "CST com cClassTrib (NFS-e)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tabelas/cst?data={{data}}&siglaDfe=NFSE"
           }
         },
         {
@@ -101,7 +108,7 @@
       "name": "Cálculo",
       "item": [
         {
-          "name": "Nota com vários itens (quantidade × valor unitário)",
+          "name": "NF-e 2026 - produtos com ICMS, PIS, Cofins, ST e IPI",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/calculo",
@@ -113,12 +120,12 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2026-12-09T10:00:00-03:00\",\n  \"itens\": [\n    {\n      \"descricao\": \"Notebook\",\n      \"ncm\": \"84713012\",\n      \"cst\": \"000\",\n      \"cClassTrib\": \"000001\",\n      \"quantidade\": 3,\n      \"unidade\": \"UN\",\n      \"valorUnitario\": 1250,\n      \"frete\": 50,\n      \"desconto\": 100\n    },\n    {\n      \"descricao\": \"Arroz 1kg\",\n      \"ncm\": \"10063021\",\n      \"cst\": \"200\",\n      \"cClassTrib\": \"200003\",\n      \"quantidade\": 20,\n      \"unidade\": \"KG\",\n      \"valorUnitario\": 5.49\n    },\n    {\n      \"descricao\": \"Mensalidade pré-escola\",\n      \"nbs\": \"122011200\",\n      \"cst\": \"200\",\n      \"cClassTrib\": \"200028\",\n      \"quantidade\": 1,\n      \"unidade\": \"UN\",\n      \"valorUnitario\": 1200\n    }\n  ]\n}"
+              "raw": "{\n  \"tipoDocumento\": \"NFE\",\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2026-12-10T10:00:00-03:00\",\n  \"itens\": [\n    {\n      \"descricao\": \"Produto ICMS 18%\",\n      \"ncm\": \"84713012\",\n      \"cst\": \"000\",\n      \"cClassTrib\": \"000001\",\n      \"quantidade\": 1,\n      \"unidade\": \"UN\",\n      \"valorUnitario\": 260,\n      \"icms\": {\n        \"aliquota\": 18\n      },\n      \"pis\": {\n        \"aliquota\": 1.65\n      },\n      \"cofins\": {\n        \"aliquota\": 7.6\n      }\n    },\n    {\n      \"descricao\": \"Produto com ST e IPI\",\n      \"ncm\": \"84713012\",\n      \"cst\": \"000\",\n      \"cClassTrib\": \"000001\",\n      \"quantidade\": 2,\n      \"unidade\": \"UN\",\n      \"valorUnitario\": 100,\n      \"frete\": 10,\n      \"desconto\": 5,\n      \"ipi\": 10,\n      \"icmsSt\": 15,\n      \"icms\": {\n        \"aliquota\": 12\n      }\n    },\n    {\n      \"descricao\": \"Arroz 1kg\",\n      \"ncm\": \"10063021\",\n      \"cst\": \"200\",\n      \"cClassTrib\": \"200003\",\n      \"quantidade\": 20,\n      \"unidade\": \"KG\",\n      \"valorUnitario\": 5.49\n    }\n  ]\n}"
             }
           }
         },
         {
-          "name": "Cálculo 2026 (alíquotas de referência)",
+          "name": "NFS-e 2026 - serviço com ISS, PIS e Cofins",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/calculo",
@@ -130,12 +137,12 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2026-12-09T10:00:00-03:00\",\n  \"itens\": [\n    { \"ncm\": \"10063021\", \"cst\": \"200\", \"cClassTrib\": \"200003\", \"baseCalculo\": 100, \"quantidade\": 20, \"unidade\": \"KG\" },\n    { \"nbs\": \"122011200\", \"cst\": \"200\", \"cClassTrib\": \"200028\", \"baseCalculo\": 1200 }\n  ]\n}"
+              "raw": "{\n  \"tipoDocumento\": \"NFSE\",\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2026-12-10T10:00:00-03:00\",\n  \"itens\": [\n    {\n      \"descricao\": \"Mensalidade pré-escola\",\n      \"nbs\": \"122011200\",\n      \"cst\": \"200\",\n      \"cClassTrib\": \"200028\",\n      \"valorServico\": 1200,\n      \"iss\": {\n        \"aliquota\": 2\n      },\n      \"pis\": {\n        \"aliquota\": 0.65\n      },\n      \"cofins\": {\n        \"aliquota\": 3\n      }\n    }\n  ]\n}"
             }
           }
         },
         {
-          "name": "Cálculo 2027 (alíquotas simuladas)",
+          "name": "NF-e 2027 - alíquotas simuladas (sem PIS/Cofins)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/calculo",
@@ -147,12 +154,12 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2027-03-10T10:00:00-03:00\",\n  \"itens\": [\n    { \"ncm\": \"10063021\", \"cst\": \"200\", \"cClassTrib\": \"200003\", \"baseCalculo\": 100, \"quantidade\": 20, \"unidade\": \"KG\",\n      \"aliquotasNominais\": { \"cbs\": 8.8, \"ibsEstadual\": 0.05, \"ibsMunicipal\": 0.05 } },\n    { \"nbs\": \"122011200\", \"cst\": \"200\", \"cClassTrib\": \"200028\", \"baseCalculo\": 1200,\n      \"aliquotasNominais\": { \"cbs\": 8.8, \"ibsEstadual\": 0.05, \"ibsMunicipal\": 0.05 } }\n  ]\n}"
+              "raw": "{\n  \"tipoDocumento\": \"NFE\",\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2027-03-10T10:00:00-03:00\",\n  \"itens\": [\n    {\n      \"descricao\": \"Produto ICMS 18%\",\n      \"ncm\": \"84713012\",\n      \"cst\": \"000\",\n      \"cClassTrib\": \"000001\",\n      \"quantidade\": 1,\n      \"unidade\": \"UN\",\n      \"valorUnitario\": 260,\n      \"icms\": {\n        \"aliquota\": 18\n      },\n      \"aliquotasNominais\": {\n        \"cbs\": 8.8,\n        \"ibsEstadual\": 0.05,\n        \"ibsMunicipal\": 0.05\n      }\n    }\n  ]\n}"
             }
           }
         },
         {
-          "name": "Erro de validação (alíquota em 2026)",
+          "name": "Trava: serviço enviado como NF-e (erro 400)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/calculo",
@@ -164,7 +171,41 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2026-12-09T10:00:00-03:00\",\n  \"itens\": [\n    { \"ncm\": \"10063021\", \"cst\": \"200\", \"cClassTrib\": \"200003\", \"baseCalculo\": 100,\n      \"aliquotasNominais\": { \"cbs\": 8.8 } }\n  ]\n}"
+              "raw": "{\n  \"tipoDocumento\": \"NFE\",\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2026-12-10T10:00:00-03:00\",\n  \"itens\": [\n    {\n      \"nbs\": \"122011200\",\n      \"cst\": \"200\",\n      \"cClassTrib\": \"200028\",\n      \"valorServico\": 1200\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Trava: classificação de produto na NFS-e (erro REG-029 da Receita)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/calculo",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoDocumento\": \"NFSE\",\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2026-12-10T10:00:00-03:00\",\n  \"itens\": [\n    {\n      \"descricao\": \"Arroz como serviço\",\n      \"nbs\": \"122011200\",\n      \"cst\": \"200\",\n      \"cClassTrib\": \"200003\",\n      \"valorServico\": 100\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Erro: PIS em 2027 (erro 400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/calculo",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoDocumento\": \"NFE\",\n  \"uf\": \"RS\",\n  \"municipio\": 4314902,\n  \"dhFatoGerador\": \"2027-03-10T10:00:00-03:00\",\n  \"itens\": [\n    {\n      \"ncm\": \"84713012\",\n      \"cst\": \"000\",\n      \"cClassTrib\": \"000001\",\n      \"quantidade\": 1,\n      \"unidade\": \"UN\",\n      \"valorUnitario\": 260,\n      \"pis\": {\n        \"aliquota\": 1.65\n      },\n      \"aliquotasNominais\": {\n        \"cbs\": 8.8,\n        \"ibsEstadual\": 0.05,\n        \"ibsMunicipal\": 0.05\n      }\n    }\n  ]\n}"
             }
           }
         }

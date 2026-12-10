@@ -48,6 +48,7 @@ test('valida, completa e encaminha a operação e repassa resposta e aviso', asy
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
+      tipoDocumento: 'NFE',
       uf: 'RS',
       municipio: 4314902,
       dhFatoGerador: '2027-03-10T10:00:00-03:00',
@@ -55,7 +56,9 @@ test('valida, completa e encaminha a operação e repassa resposta e aviso', asy
         ncm: '10063021',
         cst: '200',
         cClassTrib: '200003',
-        baseCalculo: 100,
+        quantidade: 20,
+        unidade: 'KG',
+        valorUnitario: 5,
         aliquotasNominais: { cbs: 8.8, ibsEstadual: 0.05, ibsMunicipal: 0.05 }
       }]
     })
@@ -69,11 +72,14 @@ test('valida, completa e encaminha a operação e repassa resposta e aviso', asy
   assert.equal(receivedPayload?.uf, 'RS');
   assert.match(String(receivedPayload?.id), /^[0-9a-f]{32}$/);
   assert.equal(receivedPayload?.versao, '1.0.0');
+  assert.equal(receivedPayload?.tpDoc, 55);
   assert.deepEqual(receivedPayload?.itens, [{
     ncm: '10063021',
     cst: '200',
     cClassTrib: '200003',
-    baseCalculo: 100,
+    quantidade: 20,
+    unidade: 'KG',
+    gComponentesBC: { vProd: 100 },
     aliquotasNominais: { cbs: 8.8, ibsEstadual: 0.05, ibsMunicipal: 0.05 },
     numero: 1
   }]);
@@ -85,10 +91,15 @@ test('rejeita alíquotas nominais antes de 2027 sem chamar a Receita', async () 
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
+      tipoDocumento: 'NFE',
       uf: 'RS',
       municipio: 4314902,
       dhFatoGerador: '2026-03-10T10:00:00-03:00',
       itens: [{
+        ncm: '10063021',
+        quantidade: 1,
+        unidade: 'UN',
+        valorUnitario: 10,
         cst: '200',
         cClassTrib: '200003',
         aliquotasNominais: { cbs: 8.8 }
